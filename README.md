@@ -120,3 +120,7 @@ Two independent Python scripts connected by a thin Flask API:
 ## Built by
 
 [Noa Shavit](https://www.linkedin.com/in/noashavit), product marketer and AI builder based in San Francisco.
+
+## License
+
+MIT. See [LICENSE](LICENSE) for details.
