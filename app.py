@@ -375,15 +375,18 @@ def _build_report_html(data: dict) -> str:
     def esc(s):
         return html_mod.escape(str(s or ''))
 
-    domain = data.get('domain', '')
+    domain = data.get('domain') or ''
     domain_url = domain if domain.startswith('http') else f'https://{domain}'
     today = date.today().strftime('%B %-d, %Y')
 
+    overview = data.get('overview')
+    if not isinstance(overview, dict):
+        overview = {}
     overview_items = [
-        ('What They Do',         data.get('overview', {}).get('what_they_do')),
-        ('Target Audience',      data.get('overview', {}).get('target_audience')),
-        ('Business Model',       data.get('overview', {}).get('business_model')),
-        ('Competitive Position', data.get('overview', {}).get('competitive_positioning')),
+        ('What They Do',         overview.get('what_they_do')),
+        ('Target Audience',      overview.get('target_audience')),
+        ('Business Model',       overview.get('business_model')),
+        ('Competitive Position', overview.get('competitive_positioning')),
     ]
     overview_html = ''.join(f'''
         <div class="cell">
@@ -391,14 +394,15 @@ def _build_report_html(data: dict) -> str:
           <div class="cell-value">{esc(val or "—")}</div>
         </div>''' for label, val in overview_items)
 
+    features = [f for f in (data.get('features') or []) if isinstance(f, dict)]
     features_html = ''.join(f'''
         <div class="feature">
           <div class="feature-name">{esc(f.get("name"))}</div>
           <div class="feature-desc">{esc(f.get("description"))}</div>
           {f'<a href="{esc(f["source_url"])}" class="feature-link">Learn more →</a>' if f.get("source_url") else ""}
-        </div>''' for f in (data.get('features') or []))
+        </div>''' for f in features)
 
-    pages = data.get('pages_reviewed') or []
+    pages = [p for p in (data.get('pages_reviewed') or []) if isinstance(p, dict) and p.get('url')]
     pages_html = ''.join(f'''
         <div class="page-row">
           <a href="{esc(p["url"])}">{esc(p.get("title") or p["url"])}</a>
@@ -453,9 +457,8 @@ def export_pdf():
     if not data:
         return jsonify({"error": "report data required"}), 400
 
-    html_content = _build_report_html(data)
-
     try:
+        html_content = _build_report_html(data)
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
             browser = p.chromium.launch()
