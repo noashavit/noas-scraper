@@ -323,13 +323,20 @@ def main():
     print(f"Crawling {start_url} (max {args.max_pages} pages)...", file=sys.stderr)
     start_ts = datetime.now()
 
-    pages_data, domain = asyncio.run(crawl(start_url, args.max_pages, args.delay))
-
-    # Build output filename
-    safe_domain = re.sub(r"[^\w.-]", "_", domain)
     timestamp = start_ts.strftime("%Y%m%d_%H%M%S")
     crawl_history_dir = Path(__file__).parent / "Crawl history"
     crawl_history_dir.mkdir(exist_ok=True)
+
+    try:
+        pages_data, domain = asyncio.run(crawl(start_url, args.max_pages, args.delay))
+    except Exception:
+        # Leave a record of the crash. The app only lists scraped_*.md, so this stays out of its reports.
+        safe_domain = re.sub(r"[^\w.-]", "_", urlparse(start_url).netloc)
+        (crawl_history_dir / f"failed_{safe_domain}_{timestamp}.txt").write_text("Crawl crashed\n", encoding="utf-8")
+        raise
+
+    # Build output filename
+    safe_domain = re.sub(r"[^\w.-]", "_", domain)
     out_file = crawl_history_dir / f"scraped_{safe_domain}_{timestamp}.md"
 
     # Write markdown
