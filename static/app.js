@@ -90,8 +90,8 @@ async function loadRecentReports() {
 async function loadExistingReport(filename) {
   resetUI();
   setButton(true);
-  showProgress('Analyzing ' + filename + '…');
-  appendLog(`Loading existing report: ${filename}`);
+  showProgress('Loading analysis…');
+  appendLog(`Loading analysis for: ${filename}`);
   await runAnalysis(filename);
   setButton(false);
 }

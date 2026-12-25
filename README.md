@@ -59,7 +59,7 @@ python3 app.py
 # → http://localhost:5001
 ```
 
-Open your browser to `http://localhost:5001`, enter a URL, and hit **Crawl**. Once the crawl finishes, select a model and click **Analyze** to generate the report. Use **Download PDF** to export the report with clickable links.
+Open your browser to `http://localhost:5001`, enter a URL, and hit **Crawl**. Once the crawl finishes, the selected model automatically generates the report. Reports are saved alongside their crawl records in `Crawl history/`; clicking a recent crawl reopens its saved analysis, and generates one if it does not have one yet. Use **Download PDF** to export the report with clickable links.
 
 ## Crawler — standalone usage
 
@@ -90,7 +90,8 @@ noas-scraper/
 │   └── scraper_demo.gif  # Demo animation used in this README
 │
 └── Crawl history/      # Crawler output files (gitignored)
-    └── scraped_<domain>_<timestamp>.md
+    ├── scraped_<domain>_<timestamp>.md
+    └── scraped_<domain>_<timestamp>.analysis.json
 ```
 
 ## Architecture
@@ -108,7 +109,7 @@ Two independent Python scripts connected by a thin Flask API:
 **`app.py`** — Flask server + LLM analysis layer
 - `POST /api/crawl` — spawns crawler subprocess, returns `job_id`
 - `GET /api/crawl/<job_id>/stream` — SSE stream with live crawl progress
-- `POST /api/analyze` — compresses scraped content (~75% token reduction) and calls Claude or Ollama
+- `POST /api/analyze` — returns a saved analysis when available; otherwise compresses scraped content (~75% token reduction), calls Claude or Ollama, and saves the result
 - `POST /api/export/pdf` — renders report HTML via Playwright and returns a PDF with clickable links
 - `GET /api/ollama/models` — probes `localhost:11434` for installed models
 - `GET /api/reports` — lists previous crawl files sorted by date
