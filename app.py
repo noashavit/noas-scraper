@@ -320,6 +320,10 @@ def _analyze_ollama(scraped_text: str, model: str) -> dict:
         return _parse_llm_json(text2)
 
 
+def _analysis_cache_path(file_path: Path) -> Path:
+    return file_path.with_name(f"{file_path.stem}.analysis.json")
+
+
 @app.route("/api/ollama/models")
 def ollama_models():
     """Return list of locally installed Ollama models."""
@@ -347,6 +351,16 @@ def analyze():
     if not file_path.exists():
         return jsonify({"error": f"file not found: {filename}"}), 404
 
+    cache_path = _analysis_cache_path(file_path)
+    if cache_path.exists():
+        try:
+            cached_report = json.loads(cache_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as e:
+            return jsonify({"error": f"Could not read saved analysis: {e}"}), 500
+        if not isinstance(cached_report, dict):
+            return jsonify({"error": "Saved analysis must contain a JSON object."}), 500
+        return jsonify(cached_report)
+
     raw_text = file_path.read_text(encoding="utf-8")
     scraped_text = _compress_scraped(raw_text)
 
@@ -364,6 +378,7 @@ def analyze():
             report = _analyze_anthropic(scraped_text)
         # Override pages_reviewed with the full authoritative list from the file
         report["pages_reviewed"] = all_pages
+        cache_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
         return jsonify(report)
     except (json.JSONDecodeError, ValueError) as e:
         return jsonify({"error": str(e)}), 500
